@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Планировщик проектов</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-content">
+      <h1 class="brand"><a href="#project" id="home">Планировщик проектов</a></h1>
+      <nav aria-label="Разделы">
+        <button type="button" id="show-project" aria-current="page">Проект</button>
+        <button type="button" id="show-calendar">Календарь</button>
+        <button type="button" id="show-people">Исполнители</button>
+        <button type="button" id="show-data">Данные</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <p id="storage-notice" class="notice" role="alert" hidden></p>
+    <section id="project" aria-label="Проект">
+      <div id="project-content">
+        <div class="project-toolbar">
+          <div class="project-picker" id="project-picker" hidden>
+            <label for="project-select" id="project-picker-label">Текущий проект</label>
+            <select id="project-select"></select>
+          </div>
+          <button type="button" class="primary" id="new-project">Новый проект</button>
+          <button type="button" id="show-archive" aria-controls="project-content">Архив</button>
+        </div>
+        <p id="archive-error" class="notice" role="alert" hidden></p>
+        <div id="empty-projects" class="panel empty" hidden>
+          <h2>Проектов пока нет</h2>
+          <p>Создайте первый проект, чтобы заполнить его карточку.</p>
+        </div>
+        <div id="empty-archive" class="panel empty" hidden>
+          <h2>В архиве пока нет проектов</h2>
+        </div>
+        <div id="selected-project" hidden>
+          <article class="panel project-card project-summary">
+            <div class="project-title">
+              <p id="card-status" class="project-status"></p>
+              <h2 id="card-name"></h2>
+            </div>
+            <div class="actions project-actions">
+              <button type="button" id="edit-project">Редактировать</button>
+              <button type="button" id="archive-project" hidden>В архив</button>
+              <button type="button" class="primary" id="restore-project" hidden>Вернуть из архива</button>
+            </div>
+            <dl class="project-details">
+              <div><dt>Клиент</dt><dd id="card-client"></dd></div>
+              <div><dt>Ответственный</dt><dd id="card-owner"></dd></div>
+              <div class="goal"><dt>Цель</dt><dd id="card-goal"></dd></div>
+            </dl>
+          </article>
+          <div class="panel project-card project-workspace">
+            <section class="tasks" aria-labelledby="tasks-heading">
+              <div class="section-header">
+                <h2 id="tasks-heading">
+                  <button type="button" class="task-toggle" id="toggle-tasks" aria-expanded="false" aria-controls="task-list-content">
+                    Задачи <span id="task-count"></span>
+                  </button>
+                </h2>
+                <button type="button" class="primary" id="new-task">Новая задача</button>
+              </div>
+              <div id="task-list-content" role="region" aria-label="Список задач" tabindex="0" hidden>
+                <p id="empty-tasks" hidden>В проекте пока нет задач.</p>
+                <ul id="task-list" class="task-list"></ul>
+              </div>
+            </section>
+            <section class="gantt" aria-labelledby="gantt-heading">
+              <div class="gantt-header">
+                <div>
+                  <h2 id="gantt-heading">Диаграмма Ганта</h2>
+                  <p id="gantt-range"></p>
+                </div>
+                <div class="actions gantt-controls">
+                  <button type="button" id="gantt-earlier">Раньше</button>
+                  <button type="button" id="gantt-later">Позже</button>
+                  <button type="button" id="gantt-today">Сегодня</button>
+                  <div class="field gantt-date">
+                    <label for="gantt-date">Перейти к дате</label>
+                    <input type="date" id="gantt-date" min="0001-01-01" max="9999-12-31">
+                  </div>
+                </div>
+              </div>
+              <p id="gantt-empty" hidden>Укажите даты начала и окончания задачи, чтобы увидеть её на диаграмме</p>
+              <div id="gantt-scroll" class="gantt-scroll" role="region" aria-label="Шкала диаграммы Ганта" tabindex="0">
+                <table class="gantt-table" aria-labelledby="gantt-heading">
+                  <thead id="gantt-head"></thead>
+                  <tbody id="gantt-body"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+      <form id="project-form" class="panel editor" hidden>
+        <h2 id="project-form-title"></h2>
+        <fieldset>
+          <div class="fields">
+            <div class="field">
+              <label for="project-name">Название</label>
+              <input id="project-name" name="name" required aria-describedby="project-name-error">
+              <p id="project-name-error" class="field-error" role="alert" hidden></p>
+            </div>
+            <div class="field">
+              <label for="project-client">Клиент</label>
+              <input id="project-client" name="client">
+            </div>
+            <div class="field">
+              <label for="project-owner">Ответственный</label>
+              <select id="project-owner" name="ownerId"></select>
+            </div>
+            <div class="field">
+              <label for="project-status">Статус</label>
+              <select id="project-status" name="status">
+                <option value="planned">Запланирован</option>
+                <option value="active">В работе</option>
+                <option value="completed">Завершён</option>
+              </select>
+            </div>
+            <div class="field goal" id="project-start-field">
+              <label for="project-start">Старт проекта</label>
+              <select id="project-start" name="start">
+                <option value="empty">Пустой проект</option>
+                <option value="template">По типовому плану</option>
+              </select>
+            </div>
+            <div class="field goal">
+              <label for="project-goal">Цель</label>
+              <textarea id="project-goal" name="goal" rows="4"></textarea>
+            </div>
+          </div>
+          <div class="actions">
+            <button type="submit" class="primary">Сохранить</button>
+            <button type="button" id="cancel-project">Отмена</button>
+          </div>
+        </fieldset>
+        <p id="project-error" class="notice" role="alert" hidden></p>
+      </form>
+    </section>
+
+    <section id="calendar" aria-labelledby="calendar-heading" hidden>
+      <h2 id="calendar-heading">Календарь исполнителя</h2>
+      <div class="panel project-card calendar-controls">
+        <div class="fields">
+          <div class="field">
+            <label for="calendar-person">Исполнитель</label>
+            <select id="calendar-person"></select>
+          </div>
+          <div class="field">
+            <label for="calendar-project">Проект</label>
+            <select id="calendar-project"></select>
+          </div>
+        </div>
+        <div class="actions calendar-week-controls">
+          <button type="button" id="calendar-earlier">Предыдущая неделя</button>
+          <button type="button" id="calendar-later">Следующая неделя</button>
+          <button type="button" id="calendar-today">Текущая неделя</button>
+          <p id="calendar-range" aria-live="polite"></p>
+        </div>
+      </div>
+      <div class="panel empty" id="calendar-no-person" hidden>
+        <p>Выберите исполнителя</p>
+      </div>
+      <div class="panel empty" id="calendar-no-people" hidden>
+        <p>Добавьте исполнителя, чтобы увидеть его задачи в календаре.</p>
+        <a href="#people" id="calendar-people-link">Перейти к исполнителям</a>
+      </div>
+      <div id="calendar-days" class="calendar-days" hidden></div>
+    </section>
+
+    <div>
+      <form id="task-form" class="panel editor" hidden>
+        <h2 id="task-form-title"></h2>
+        <fieldset>
+          <fieldset id="task-fields" class="fields">
+            <div class="field">
+              <label for="task-name">Название</label>
+              <input id="task-name" name="name" required aria-describedby="task-name-error">
+              <p id="task-name-error" class="field-error" role="alert" hidden></p>
+            </div>
+            <div class="field">
+              <label for="task-status">Статус <span id="task-overdue" class="overdue" hidden>Просрочена</span></label>
+              <select id="task-status" name="status">
+                <option value="planned">Запланирована</option>
+                <option value="in-progress">В работе</option>
+                <option value="done">Готова</option>
+              </select>
+            </div>
+            <div class="field goal">
+              <label for="task-description">Описание</label>
+              <textarea id="task-description" name="description" rows="5"></textarea>
+            </div>
+            <div class="field">
+              <label for="task-start">Дата начала</label>
+              <input type="date" id="task-start" name="startDate" min="0001-01-01" max="9999-12-31">
+            </div>
+            <div class="field">
+              <label for="task-end">Дата окончания</label>
+              <input type="date" id="task-end" name="endDate" min="0001-01-01" max="9999-12-31"
+                aria-describedby="task-end-error">
+              <p id="task-end-error" class="field-error" role="alert" hidden></p>
+            </div>
+            <div class="field goal">
+              <label for="task-assignee">Основной исполнитель</label>
+              <select id="task-assignee" name="assigneeId"></select>
+            </div>
+            <fieldset class="goal co-assignees">
+              <legend>Соисполнители</legend>
+              <div id="task-co-assignees" class="checkbox-list"></div>
+              <p id="task-no-co-assignees" hidden>Нет доступных соисполнителей.</p>
+            </fieldset>
+          </fieldset>
+          <div class="actions">
+            <button type="submit" class="primary" id="save-task">Сохранить</button>
+            <button type="button" id="cancel-task">Отмена</button>
+            <button type="button" class="danger" id="delete-task" hidden>Удалить задачу</button>
+          </div>
+        </fieldset>
+        <p id="task-error" class="notice" role="alert" hidden></p>
+      </form>
+    </div>
+
+    <section id="people" aria-labelledby="people-heading" hidden>
+      <div class="section-header">
+        <h1 id="people-heading">Исполнители</h1>
+        <button type="button" class="primary" id="new-person">Добавить исполнителя</button>
+      </div>
+      <div id="people-content" class="panel">
+        <p id="empty-people" class="empty" hidden>Список исполнителей пока пуст.</p>
+        <ul id="people-list" class="people-list"></ul>
+        <div id="people-feedback" class="notice" aria-live="polite" hidden>
+          <p id="people-message"></p>
+          <ul id="person-assignments"></ul>
+        </div>
+      </div>
+      <form id="person-form" class="panel editor" hidden>
+        <h2 id="person-form-title"></h2>
+        <fieldset>
+          <div class="field">
+            <label for="person-name">ФИО</label>
+            <input id="person-name" name="name" required aria-describedby="person-name-error">
+            <p id="person-name-error" class="field-error" role="alert" hidden></p>
+          </div>
+          <div class="actions">
+            <button type="submit" class="primary">Сохранить</button>
+            <button type="button" id="cancel-person">Отмена</button>
+          </div>
+        </fieldset>
+        <p id="person-error" class="notice" role="alert" hidden></p>
+      </form>
+    </section>
+
+    <section id="data" aria-labelledby="data-heading" hidden>
+      <h2 id="data-heading">Данные</h2>
+      <section class="panel project-card backup-panel" aria-labelledby="backup-heading">
+        <h3 id="backup-heading">Резервная копия</h3>
+        <button type="button" id="download-backup">Скачать копию</button>
+      </section>
+      <section class="panel project-card backup-panel" aria-labelledby="restore-heading">
+        <h3 id="restore-heading">Восстановление</h3>
+        <div class="field">
+          <label for="backup-file">Восстановить из файла</label>
+          <input type="file" id="backup-file" accept=".json,application/json" aria-describedby="backup-file-hint">
+          <p id="backup-file-hint">Выберите файл резервной копии в формате JSON.</p>
+        </div>
+        <div id="restore-review" class="notice backup-review" hidden>
+          <p id="restore-summary" tabindex="-1"></p>
+          <p>Текущие проекты, задачи и исполнители будут заменены данными из этой копии.</p>
+          <div class="actions">
+            <button type="button" class="primary" id="restore-confirm">Заменить данные</button>
+            <button type="button" id="restore-cancel">Отмена</button>
+          </div>
+        </div>
+      </section>
+      <p id="data-error" class="notice" role="alert" hidden></p>
+    </section>
+  </main>
+</body>
+</html>
